@@ -157,6 +157,25 @@ class Canvas:
                 if ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1.0:
                     self.set(x, y, color)
 
+    def line(self, x0, y0, x1, y1, t, color):
+        # Bresenham line with square thickness t, for slanted beams.
+        dx, dy = abs(x1 - x0), -abs(y1 - y0)
+        sx = 1 if x0 < x1 else -1
+        sy = 1 if y0 < y1 else -1
+        err, x, y = dx + dy, x0, y0
+        while True:
+            self.fill_rect(x - t // 2, y - t // 2,
+                           x + t // 2 + 1, y + t // 2 + 1, color)
+            if x == x1 and y == y1:
+                break
+            e2 = 2 * err
+            if e2 >= dy:
+                err += dy
+                x += sx
+            if e2 <= dx:
+                err += dx
+                y += sy
+
     def text(self, x, y, s, scale, color):
         cx = x
         for ch in s:
@@ -219,6 +238,7 @@ def draw():
 
     # ---- FIRST NOTE stamp: gold double-ring seal, left side. ----
     cx, cy = 300, 400
+    c.ring(cx, cy, 174, 172, GOLD)  # thin outer accent ring, crisper edge
     c.ring(cx, cy, 168, 160, GOLD)
     c.ring(cx, cy, 148, 142, GOLD)
     c.fill_circle(cx, cy, 140, NAVY)
@@ -252,9 +272,9 @@ def draw():
         nx = staff_left + 40 + i * slot + slot // 2
         ny = base_y - step * step_px
         if prev is not None:
-            # beam line between consecutive note heads
-            c.fill_rect(min(prev[0], nx), min(prev[1], ny) - 34,
-                        max(prev[0], nx), min(prev[1], ny) - 30, GOLD)
+            # Slanted beam joining the tops of consecutive stems, so the
+            # phrase reads as one connected run instead of stepped bars.
+            c.line(prev[0] + 11, prev[1] - 34, nx + 11, ny - 34, 4, GOLD)
         c.fill_ellipse(nx, ny, 12, 8, GOLD)
         c.fill_rect(nx + 9, ny - 34, nx + 13, ny + 2, GOLD)
         prev = (nx, ny)
